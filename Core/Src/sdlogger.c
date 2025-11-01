@@ -20,7 +20,7 @@ extern TIM_HandleTypeDef htim2;
 extern uint16_t current_offset[4];  // 添加電流偏移量
 
 // 常數定義 (從main.c複製)
-extern const float ACAPLSB;
+extern const float phase_amp_per_LSB;
 
 void SD_Logger_Init(sd_logger_t* logger, 
                    logger_t (*log_buf_ptr)[2][3600],

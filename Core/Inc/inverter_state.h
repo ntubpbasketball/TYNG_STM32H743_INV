@@ -29,6 +29,7 @@ typedef enum
     ERROR_CAN_OT,
     ERROR_GATE,
     ERROR_HW_OC,
+    ERROR_MTPA_OC  // MTPA 計算電流 (Is) 超過 70A 限制
 }INV_Errortypedef;
 
 enum control_bits 

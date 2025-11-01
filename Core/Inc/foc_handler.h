@@ -2,7 +2,7 @@
  ******************************************************************************
  * @file    foc_handler.h
  * @brief   FOC控制處理器頭文件
- *          封裝定時器中斷中的FOC控制邏輯
+ * 封裝定時器中斷中的FOC控制邏輯
  ******************************************************************************
  */
 
@@ -47,6 +47,23 @@ typedef struct {
     float last_percent;            // 上一次的扭矩百分比
     float max_ramp;                // 最大斜坡變化率
     uint8_t fast_stop_enable;      // 快速停止使能
+    
+    // --- ↓↓↓ MTPA 新增成員 (由此處修改) ↓↓↓ ---
+    /**
+     * @brief 可調整的參數：將轉矩百分比 (0.0 至 1.0) 轉換為實際轉矩 (例如 Nm) 的係數
+     */
+    float torque_percent_to_nm_factor; 
+
+    /**
+     * @brief MTPA 計算出的目標 Id
+     */
+    float mtpa_Id_target;
+
+    /**
+     * @brief MTPA 計算出的目標 Iq
+     */
+    float mtpa_Iq_target;
+    // --- ↑↑↑ MTPA 新增成員 (修改結束) ↑↑↑ ---
     
     // ===== 電壓 =====
     float voltage_limit;           // 電壓限制
@@ -106,7 +123,7 @@ typedef struct {
     // ===== 配置參數（常量指針） =====
     int freq;                      // 控制頻率
     const float *max_current;      // 最大電流
-    const float *ACAPLSB;          // AC電流ADC轉換係數
+    const float *phase_amp_per_LSB;          // AC電流ADC轉換係數
     const float *DCVPLSB;          // DC電壓ADC轉換係數
     const float *DCAPLSB;          // DC電流ADC轉換係數
     const int16_t *Mot_Conv;       // 電機溫度轉換表
@@ -132,7 +149,7 @@ typedef struct {
  * @brief 初始化FOC控制處理器
  * @param foc FOC處理器結構體指針
  * @note 自動從main.c中的全局變量獲取所有必要的引用
- *       調用此函數後，FOC處理器即可使用
+ * 調用此函數後，FOC處理器即可使用
  */
 void FOC_Handler_Init(foc_handler_t *foc);
 
@@ -140,7 +157,7 @@ void FOC_Handler_Init(foc_handler_t *foc);
  * @brief FOC控制主處理函數
  * @param foc FOC處理器結構體指針
  * @note 此函數應在定時器中斷中調用（HAL_TIM_PeriodElapsedCallback）
- *       包含完整的FOC控制流程：ADC讀取、角度計算、電流控制、保護檢測等
+ * 包含完整的FOC控制流程：ADC讀取、角度計算、電流控制、保護檢測等
  */
 void FOC_Handler_Process(foc_handler_t *foc);
 
