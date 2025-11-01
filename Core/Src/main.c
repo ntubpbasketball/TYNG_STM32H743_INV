@@ -105,12 +105,9 @@ void set_date (uint8_t year, uint8_t month, uint8_t date, uint8_t day);
 /* USER CODE BEGIN 0 */
 volatile int code_ver = 5;
 
-char data[500];
 __attribute__((section("._RAM_Area"))) static char tdata[500];
 __attribute__((section("._RAM_Area"))) FATFS SDFatFS_RAM;  /* File system object for SD card logical drive */
-__attribute__((section("._RAM_Area"))) FIL MyFile;     /* File object */
-
-//Logging Buffers
+__attribute__((section("._RAM_Area"))) FIL SD_File;     /* File object */
 __attribute__((section("._RAM_Area"))) logger_t log_buf[2][3600];
 // __attribute__((section("._RAM_Area"))) logger_t log_test[2][2];
 uint8_t wr_log_buf_num = 0;
@@ -147,27 +144,19 @@ int16_t T_V;
 int16_t T_W;
 uint16_t report_DCV;
 
-#ifdef OPEN_LOOP_SPEED
-float open_loop_rpm_var = OPEN_LOOP_RPM;
-float last_angle = 0.0f;
-#endif
-
 //FOC variables
-float open_loop_timestamp=0;
-float zero_electric_angle=ZERO_ELECTRIC_ANGLE;
-float shaft_angle=0;
-float voltage_limit=440;
-float voltage_power_supply=440;
-int period=CCR; // period for the PWM
-int dir=1; // anti clockwise direction is 1 , clockwise is -1
-// int dir = DIR; // anti clockwise direction is 1 , clockwise is -1
-int pole_pairs=1;
-float angle_now;
-float zero_cross = 0.0f;
-const float ACAPLSB = -0.1031436f;   // ACAPLSB = 3.3/15.626e-3/adc1_range
+float open_loop_timestamp = 0;
+float zero_electric_angle = ZERO_ELECTRIC_ANGLE;
+float shaft_angle = 0;
+float voltage_limit = 440;
+float voltage_power_supply = 440;
+int period = CCR; // period for the PWM
+int enc_dir = 1; // anti clockwise direction is 1 , clockwise is -1
+int pole_pairs = 1;
+float angle_now; //rad
+const float phase_amp_per_LSB = -0.1031436f;   // phase_amp_per_LSB = 3.3/15.626e-3/adc1_range
 const float omega_fieldweaking = 3000.0f;
 float filtered_RPM;
-// int int_RPM;
 float filtered_Iq;
 float filtered_Id;
 float Ia;
@@ -427,7 +416,7 @@ int main(void)
     else
     {
       #ifdef SDDEBUG
-      res = f_open(&MyFile,TestFPath,FA_CREATE_ALWAYS | FA_WRITE);
+      res = f_open(&SD_File,TestFPath,FA_CREATE_ALWAYS | FA_WRITE);
       if (res != FR_OK)
       {
         Error_Handler();
@@ -435,8 +424,8 @@ int main(void)
       else
       {
         set_one(log_test);
-        f_write(&MyFile,&log_test,sizeof(log_test),(void *)&byteswritten);
-        res = f_close(&MyFile);
+        f_write(&SD_File,&log_test,sizeof(log_test),(void *)&byteswritten);
+        res = f_close(&SD_File);
         if(res!=FR_OK)
         {
           Error_Handler();
@@ -451,7 +440,7 @@ int main(void)
                      &wr_log_index,      // 指向wr_log_index
                      &last_sec,          // 指向last_sec
                      &log_subsec,        // 指向log_subsec
-                     &MyFile,            // 指向MyFile
+                     &SD_File,            // 指向MyFile
                      &TextFPath,         // 指向TextFPath
                      &got_date,          // 指向got_date
                      &last_got_date,     // 指向last_got_date
@@ -522,12 +511,12 @@ int main(void)
 
   snprintf(TextFPath, sizeof(TextFPath),FILENAME,(int)log_date.Year+2000,(int)log_date.Month,(int)log_date.Date,(int)log_time.Hours,(int)log_time.Minutes,(int)log_time.Seconds);
   // snprintf(TextFPath, sizeof(TextFPath),"text.bin");
-  res = f_open(&MyFile,TextFPath,FA_CREATE_ALWAYS|FA_WRITE);
+  res = f_open(&SD_File,TextFPath,FA_CREATE_ALWAYS|FA_WRITE);
   if(res == FR_OK)
   {
-    f_close(&MyFile);
+    f_close(&SD_File);
   }
-  f_open(&MyFile,TextFPath,FA_OPEN_APPEND|FA_WRITE);
+  f_open(&SD_File,TextFPath,FA_OPEN_APPEND|FA_WRITE);
 
   HAL_GPIO_WritePin(LED_ERR_GPIO_Port,LED_ERR_Pin,GPIO_PIN_RESET);
   inverter_state = STATE_READY;
@@ -670,8 +659,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_PIN)
   }
   if(GPIO_PIN == GPIO_PIN_5)
   {
-    // f_write(&MyFile,write_buffer,sizeof(write_buffer),&written);
-    f_sync(&MyFile);
+    // f_write(&SD_File,write_buffer,sizeof(write_buffer),&written);
+    f_sync(&SD_File);
     while (1)
     {
       /* code */
